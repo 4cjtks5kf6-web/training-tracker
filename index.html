@@ -595,6 +595,27 @@ details[open]>.sport-summary::after{content:"−"}
  #liveStatus .small{font-size:9px}
  #workout[data-training="true"] #liveStatus{padding-block:7px}
 }
+ 
+.exercise-order{display:flex;gap:5px;align-items:center;flex:0 0 auto}
+.exercise-order button{min-height:40px;min-width:40px;padding:5px 9px;font-size:17px;line-height:1}
+.exercise-order button:disabled{opacity:.35;cursor:default}
+.builder-order{grid-column:1/-1;justify-content:flex-end}
+.live-note{margin-top:8px}
+.live-note textarea{margin-top:6px;width:100%;min-height:62px;resize:vertical}
+.exercise-note-display{white-space:pre-wrap;overflow-wrap:anywhere;border-left:2px solid #a74065;padding:6px 10px;margin:8px 0}
+.live-muscle-count{padding:10px;margin:10px 0;border:1px solid var(--line);border-radius:10px;background:#18151b}
+.live-muscle-count h3{margin:0 0 6px;font-size:14px}
+.live-muscle-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px}
+.live-muscle-grid div{display:flex;justify-content:space-between;gap:5px;padding:5px 8px;background:#101217;border-radius:6px;font-size:13px}
+.range-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:500px;gap:6px;background:transparent;border:0;text-align:left}
+.range-picker label{min-width:0;font-size:12px}
+.range-picker input{margin-top:4px;width:100%;min-width:0;padding:8px 3px}
+.range-picker .range-status,.range-picker .range-reset{grid-column:1/-1}
+#finishPlanDialog{max-width:min(480px,calc(100vw - 24px));width:100%;color:var(--txt);border:1px solid var(--line);max-height:90dvh;overflow:auto}
+#finishPlanDialog::backdrop{background:#000a}
+#finishPlanDialog .actions{display:grid;grid-template-columns:1fr}
+#finishPlanDialog .plan-change-list{max-height:190px;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:420px){.exercise-order button{min-width:36px;min-height:38px;padding:4px 7px}.live-muscle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head><body><div class="app">
 <header class="top">
   <div class="brand-lockup"><span class="brand-logo"><svg class="sport-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 7v10M9 5v14M15 5v14M18 7v10"/></svg></span><div><div class="brand">Training Tracker</div><div class="sub">PERSONAL STRENGTH LOG</div></div></div>
@@ -634,7 +655,7 @@ details[open]>.sport-summary::after{content:"−"}
   <div class="field"><label for="librarySearch">Search exercises</label><input id="librarySearch" type="search" placeholder="e.g. Bench Press" oninput="renderLibrary()"></div>
   <div class="library-selects">
     <div class="field"><label for="libraryGroup">Muscle group</label><select id="libraryGroup" onchange="renderLibrary()">
-      <option value="">All muscle groups</option><option value="chest">Chest</option><option value="back">Back</option><option value="shoulders">Shoulders</option><option value="arms">Arms</option><option value="legs">Legs</option><option value="core">Core</option><option value="other">Other</option>
+      <option value="">All muscle groups</option>
     </select></div>
     <div class="field"><label for="libraryEquipment">Equipment</label><select id="libraryEquipment" onchange="renderLibrary()">
       <option value="">All equipment</option><option value="barbell">Barbell</option><option value="dumbbells">Dumbbells</option><option value="machine">Machine</option><option value="cable">Cable</option><option value="bodyweight">Bodyweight</option><option value="other">Other</option>
@@ -673,6 +694,15 @@ details[open]>.sport-summary::after{content:"−"}
     <div class="actions"><button type="button" class="ghost danger" id="deleteNote">Delete Note</button><button type="submit" class="primary">Save</button></div>
   </form>
 </dialog>
+<dialog id="finishPlanDialog" class="card" aria-labelledby="finishPlanTitle">
+ <h2 id="finishPlanTitle">Save Workout</h2>
+ <p class="small">You've changed the planned exercises, order, set count or types. Choose how to save.</p>
+ <div id="finishPlanChanges" class="plan-change-list"></div>
+ <p class="small" id="finishPlanWarning"></p>
+ <div class="actions"><button type="button" class="primary" onclick="completeWorkout('only')">Save workout only</button>
+ <button type="button" class="secondary" id="updateProgramButton" onclick="completeWorkout('update')">Save &amp; update program</button>
+ <button type="button" class="ghost" onclick="finishPlanDialog.close()">Keep logging</button></div>
+</dialog>
 
 <section class="page" id="meso"><div class="sub">VOLUME & PERIODISATION</div><h1>Mesocycle</h1><div class="grid" style="margin-top:15px">
 <div class="card s4"><h2>Active Mesocycle</h2><div class="field"><label>Week number</label><input id="mesoWeek" type="number" min="1" max="10" value="1"></div><div class="field" style="margin-top:9px"><label>Planned length</label><input id="mesoLength" type="number" min="3" max="10" value="5"></div><button class="primary" style="margin-top:12px" onclick="saveMeso()">Save</button></div>
@@ -680,7 +710,7 @@ details[open]>.sport-summary::after{content:"−"}
 <div class="card s12"><h2>Muscle Group Priorities</h2><div class="small">Consider your priorities when reviewing volume. Only add sets after several sessions with good recovery.</div><div id="musclePriorities" style="margin-top:10px"></div></div>
 <div class="card s12"><h2>RP-Inspired Volume Guidelines</h2><div class="metric"><span>MEV</span><b>Minimum effective volume</b></div><div class="metric"><span>MAV</span><b>Maximum adaptive volume</b></div><div class="metric"><span>MRV</span><b>Maximum recoverable volume</b></div><p class="small">These levels are individual. Estimate them from your logs over several mesocycles rather than relying on fixed MEV, MAV or MRV numbers.</p></div>
 <section class="card s12" id="weeklySummary" aria-labelledby="weekTitle">
-  <h2 id="weekTitle">Weekly Summary</h2>
+  <h2 id="weekTitle">Selected Period Summary</h2>
   <div class="week-picker"></div>
   <div class="week-totals" aria-live="polite">
     <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-5M3 16l2 2 4-5M13 6h8M13 16h8"/></svg>Total working sets</span><b id="weeklySets"></b></div>
@@ -694,14 +724,30 @@ details[open]>.sport-summary::after{content:"−"}
 </div>
 <script>
 
-const muscleLabels={"Bryst":"Chest","Rygg":"Back","Øvre rygg":"Upper Back","Skuldre":"Shoulders","Side delts":"Side Delts","Bakside skuldre":"Rear Delts","Legger":"Calves","Mage":"Abs","Underarmer":"Forearms","Ukjent":"Unknown"};
+const muscleAliases={
+  Traps:["traps","trapezius","trapezius muscle","nakke","trapeziusmuskelen"],
+  Biceps:["biceps"],Triceps:["triceps"],Chest:["chest","bryst","pecs","pectorals"],
+  Back:["back","rygg","lats","latissimus dorsi","øvre rygg","upper back","lower back","nedre rygg","mid back"],
+  Quads:["quads","quadriceps","forside lår"],Hamstrings:["hamstrings","bakside lår"],
+  Shoulders:["shoulders","skuldre","side delts","rear delts","front delts","delts","bakside skuldre","forside skuldre","side skuldre","lateral delts","anterior delts","posterior delts"],
+  Forearms:["forearms","underarmer"],Glutes:["glutes","gluteus","setemuskler"],
+  Calves:["calves","legger","calf"],Abs:["abs","mage","abdominals","obliques","core"]
+};
+const MUSCLES=Object.keys(muscleAliases);
+const muscleKeys=new Map(Object.entries(muscleAliases).flatMap(([m,aliases])=>aliases.map(a=>[a,m])));
+function muscleKey(value){return muscleKeys.get(String(value??"").trim().toLowerCase())??"Other";}
+function priorityFor(m){
+  if(Object.hasOwn(db.priorities,m))return db.priorities[m];
+  const old=Object.entries(db.priorities).filter(([k])=>muscleKey(k)===m).map(([,v])=>v);
+  return old.includes("Emphasize")?"Emphasize":old.includes("Grow")?"Grow":old.includes("Maintain")?"Maintain":"Grow";
+}
 const equipmentLabels={"Maskin":"Machine","Manualer":"Dumbbells","Stang":"Barbell","Kabel":"Cable","Kroppsvekt":"Bodyweight","Annet":"Other"};
 const exerciseLabels=new Map([["benkpress","Bench Press"],["flat benkpress","Flat Bench Press"],["benkpress med manualer","Dumbbell Bench Press"],["skrå benkpress","Incline Bench Press"],["skrå benkpress med manualer","Incline Dumbbell Bench Press"],["knebøy","Squat"],["knebøy med stang","Barbell Squat"],["frontbøy","Front Squat"],["markløft","Deadlift"],["rumensk markløft","Romanian Deadlift"],["strakmark","Stiff-Leg Deadlift"],["sumomarkløft","Sumo Deadlift"],["beinpress","Leg Press"],["benpress","Leg Press"],["beinspark","Leg Extension"],["benspark","Leg Extension"],["legghev","Calf Raise"],["tåhev","Calf Raise"],["stående tåhev","Standing Calf Raise"],["sittende tåhev","Seated Calf Raise"],["lårcurl","Leg Curl"],["sittende lårcurl","Seated Leg Curl"],["liggende lårcurl","Lying Leg Curl"],["roing","Row"],["stangroing","Barbell Row"],["kabelroing","Cable Row"],["sittende kabelroing","Seated Cable Row"],["sittende roing","Seated Row"],["nedtrekk","Lat Pulldown"],["bredt nedtrekk","Wide-Grip Lat Pulldown"],["skulderpress","Shoulder Press"],["skulderpress med manualer","Dumbbell Shoulder Press"],["militærpress","Military Press"],["sidehev","Lateral Raise"],["sidehev med kabel","Cable Lateral Raise"],["sidehev med manualer","Dumbbell Lateral Raise"],["fronthev","Front Raise"],["armhevinger","Push-Ups"],["chins","Chin-Ups"],["pullups","Pull-Ups"],["hip thrust","Hip Thrust"],["utfall","Lunge"],["bulgarsk splittknebøy","Bulgarian Split Squat"],["bulgarsk utfall","Bulgarian Split Squat"],["magecrunch","Crunch"],["planke","Plank"],["hengende beinhev","Hanging Leg Raise"],["bicepscurl","Biceps Curl"],["hammercurl","Hammer Curl"],["tricepspress","Triceps Press"],["triceps pushdown","Triceps Pushdown"],["omvendt flyes","Reverse Fly"]]);
-function muscleLabel(value){return Object.hasOwn(muscleLabels,value)?muscleLabels[value]:value;}
+function muscleLabel(value){const key=muscleKey(value);return key==="Other"?(value==="Ukjent"||!value?"Unknown":String(value)):key;}
 function equipmentLabel(value){return Object.hasOwn(equipmentLabels,value)?equipmentLabels[value]:value;}
 function countLabel(n, singular){return n+" "+singular+(n===1?"":"s");}
 function exerciseLabel(value){return typeof value==="string"?(exerciseLabels.get(value.trim().toLowerCase())??value):value;}
-const MUSCLES=["Bryst","Rygg","Lats","Øvre rygg","Skuldre","Side delts","Bakside skuldre","Biceps","Triceps","Quadriceps","Hamstrings","Glutes","Legger","Mage","Underarmer"];
+
 // Add the starter library once per data set. Existing exercises keep their IDs and notes.
 const STARTER_EXERCISES=[
   ["Bench Press","Bryst","Stang",["Flat Bench Press","Barbell Bench Press","Flat Barbell Bench Press"]],
@@ -795,7 +841,7 @@ function writeLocal(key,value){
 }
 let db=withDefaults(JSON.parse(storedValues.get("rp_personal_v2")||"{}")||{});
 
-let selectedMonday=null, restHidden=false;
+let selectedRange=null, restHidden=false;
 let selectedProgram=null,editingEx=null,editingProgram=null,builderProgram=null,pendingProgramDelete=null,pendingWorkoutDelete=null,workoutDraft=[],activeWorkout=null,workoutClockInterval=null,restTimerInterval=null,restTimerRemaining=120000,restTimerDuration=120,restDeadline=null,restPaused=false;
 function uid(){return "id"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function persist(){
@@ -818,7 +864,10 @@ document.addEventListener("click",e=>{if(!sportNav.contains(e.target))closeSport
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&sportNav.dataset.expanded==="true"){closeSportsMenu();dockMore.focus();}});
 function byId(id){return db.exercises.find(e=>e.id===id)}
 function activeProgram(){return db.programs.find(p=>p.active)||db.programs[0]}
-function muscleOptions(selected){return MUSCLES.map(m=>`<option ${m===selected?"selected":""} value="${escAttr(m)}">${esc(muscleLabel(m))}</option>`).join("")}
+function muscleOptions(selected){
+ const key=muscleKey(selected);
+ return (key==="Other"&&selected?[`<option selected value="${escAttr(selected)}">${esc(muscleLabel(selected))} (legacy)</option>`]:[]).concat(MUSCLES.map(m=>`<option ${m===key?"selected":""} value="${escAttr(m)}">${esc(m)}</option>`)).join("");
+}
 let pendingExerciseDelete=null;
 function openExerciseForm(e=null){
   editingEx=e?.id||null;
@@ -837,7 +886,7 @@ function resetExerciseForm(){
   document.getElementById("exName").value="";
   const muscleSelect=document.getElementById("exMuscle");
   muscleSelect.innerHTML=muscleOptions("Bryst");
-  muscleSelect.value="Bryst";
+  muscleSelect.value="Chest";
   document.getElementById("exEquipment").value="Maskin";
   document.getElementById("exNotes").value="";
   document.getElementById("editingExercise").value="";
@@ -854,7 +903,7 @@ function saveExercise(){
     ...(byId(editingEx)||{}),
     id:editingEx||uid(),
     name,
-    muscle:document.getElementById("exMuscle").value,
+    muscle:editingEx&&muscleKey(byId(editingEx)?.muscle)===document.getElementById("exMuscle").value?byId(editingEx).muscle:document.getElementById("exMuscle").value,
     equipment:document.getElementById("exEquipment").value,
     notes:document.getElementById("exNotes").value.trim()
   };
@@ -871,19 +920,11 @@ function saveExercise(){
     notice.style.display="block";
   }
 }
-const libraryGroups=[
-  ["chest","Chest",["chest","pecs","pectorals"]],
-  ["back","Back",["back","upper back","lower back","lats","traps"]],
-  ["shoulders","Shoulders",["shoulders","side delts","rear delts","front delts","delts"]],
-  ["arms","Arms",["biceps","triceps","forearms","arms"]],
-  ["legs","Legs",["quadriceps","quads","hamstrings","glutes","calves","adductors","abductors","legs"]],
-  ["core","Core",["abs","abdominals","obliques","core"]],
-  ["other","Other",[]]
-];
-const libraryGroupByMuscle=new Map(libraryGroups.flatMap(([id,,muscles])=>muscles.map(m=>[m,id])));
+const libraryGroups=[...MUSCLES.map(m=>[m.toLowerCase(),m]),["other","Other"]];
+document.getElementById("libraryGroup").insertAdjacentHTML("beforeend",libraryGroups.map(([id,label])=>`<option value="${id}">${label}</option>`).join(""));
 const libraryEquipmentKeys=new Set(["barbell","dumbbells","machine","cable","bodyweight"]);
 function libraryGroupFor(exercise){
-  return libraryGroupByMuscle.get(String(muscleLabel(exercise.muscle)??"").trim().toLowerCase())??"other";
+  return muscleKey(exercise.muscle).toLowerCase();
 }
 function libraryEquipmentFor(exercise){
   const key=String(equipmentLabel(exercise.equipment)??"").toLowerCase().replace(/[^a-z]/g,"");
@@ -996,7 +1037,7 @@ ${p.workouts.map((w,wi)=>{
   const exerciseCount=w.items.filter(it=>!!it.exerciseId).length;
   return `<details class="card builder-day" id="builderDay${wi}" data-day-id="${escAttr(w.id)}" ${openDays.has(w.id)?"open":""}>
     <summary class="sport-summary"><b class="builder-day-title">${esc(w.name)}</b><span class="small builder-day-count">${exerciseCount} ${exerciseCount===1?"exercise":"exercises"}</span></summary>
-    <div class="builder-day-body"><div class="row"><input aria-label="Workout day name" value="${escAttr(w.name)}" onchange="renameWorkout(${wi},this)" style="max-width:250px;font-weight:800"><button class="ghost danger" onclick="askDeleteWorkoutDay(${wi})">Delete Day</button></div>${pendingWorkoutDelete===wi?`<div class="notice" style="margin:10px 0"><b>Delete the workout day “${esc(w.name)}”?</b><div class="small">The exercises will be removed from the program. Workouts already in your history are kept.</div><div class="actions"><button class="ghost" onclick="cancelDeleteWorkoutDay()">Cancel</button><button class="primary" onclick="confirmDeleteWorkoutDay(${wi})">Yes, Delete Day</button></div></div>`:""}${w.items.map((it,ii)=>{let ex=byId(it.exerciseId);return `<div class="exercise-row"><div><label>Exercise</label><select onchange="changeProgramExercise(${wi},${ii},this.value)"><option value="">Select exercise</option>${db.exercises.map(e=>`<option value="${e.id}" ${e.id===it.exerciseId?"selected":""}>${esc(exerciseLabel(e.name))}</option>`).join("")}</select></div><div><label>Sets</label><input type="number" min="1" max="8" value="${it.sets||2}" onchange="changeProgramSets(${wi},${ii},this)"></div><div><label>Min reps</label><input type="number" min="1" value="${it.min??ex?.min??8}" onchange="changeProgramRep(${wi},${ii},'min',this)"></div><div><label>Max reps</label><input type="number" min="1" value="${it.max??ex?.max??12}" onchange="changeProgramRep(${wi},${ii},'max',this)"></div><button class="ghost danger" onclick="removeProgramExercise(${wi},${ii})">×</button>${programSetTypesPicker(it,wi,ii)}</div>`}).join("")}<div class="actions"><button class="secondary" onclick="addProgramExercise(${wi})">+ Add from Library</button><button class="ghost" onclick="toggleQuickExerciseCreate(${wi})">+ Create Exercise</button></div>
+    <div class="builder-day-body"><div class="row"><input aria-label="Workout day name" value="${escAttr(w.name)}" onchange="renameWorkout(${wi},this)" style="max-width:250px;font-weight:800"><button class="ghost danger" onclick="askDeleteWorkoutDay(${wi})">Delete Day</button></div>${pendingWorkoutDelete===wi?`<div class="notice" style="margin:10px 0"><b>Delete the workout day “${esc(w.name)}”?</b><div class="small">The exercises will be removed from the program. Workouts already in your history are kept.</div><div class="actions"><button class="ghost" onclick="cancelDeleteWorkoutDay()">Cancel</button><button class="primary" onclick="confirmDeleteWorkoutDay(${wi})">Yes, Delete Day</button></div></div>`:""}${w.items.map((it,ii)=>{let ex=byId(it.exerciseId);return `<div class="exercise-row"><div><label>Exercise</label><select onchange="changeProgramExercise(${wi},${ii},this.value)"><option value="">Select exercise</option>${db.exercises.map(e=>`<option value="${e.id}" ${e.id===it.exerciseId?"selected":""}>${esc(exerciseLabel(e.name))}</option>`).join("")}</select></div><div><label>Sets</label><input type="number" min="1" max="8" value="${it.sets||2}" onchange="changeProgramSets(${wi},${ii},this)"></div><div><label>Min reps</label><input type="number" min="1" value="${it.min??ex?.min??8}" onchange="changeProgramRep(${wi},${ii},'min',this)"></div><div><label>Max reps</label><input type="number" min="1" value="${it.max??ex?.max??12}" onchange="changeProgramRep(${wi},${ii},'max',this)"></div><button class="ghost danger" onclick="removeProgramExercise(${wi},${ii})">×</button><div class="exercise-order builder-order"><button type="button" class="ghost" aria-label="Move exercise ${ii+1} up" ${ii===0?"disabled":""} onclick="moveProgramExercise(${wi},${ii},-1)">↑</button><button type="button" class="ghost" aria-label="Move exercise ${ii+1} down" ${ii===w.items.length-1?"disabled":""} onclick="moveProgramExercise(${wi},${ii},1)">↓</button></div>${programSetTypesPicker(it,wi,ii)}</div>`}).join("")}<div class="actions"><button class="secondary" onclick="addProgramExercise(${wi})">+ Add from Library</button><button class="ghost" onclick="toggleQuickExerciseCreate(${wi})">+ Create Exercise</button></div>
 <div class="quick-exercise-create" id="quickExerciseCreate${wi}">
   <h3>Create an exercise and add it to ${esc(w.name)}</h3>
   <div class="formgrid">
@@ -1087,6 +1128,14 @@ function createExerciseInProgram(wi){
   persist();
   renderLibrary();
   renderBuilder();
+}
+function moveProgramExercise(wi,ii,delta){
+  const items=db.programs.find(p=>p.id===builderProgram)?.workouts[wi]?.items,target=ii+delta;
+  if(!items||ii<0||target<0||ii>=items.length||target>=items.length)return;
+  [items[ii],items[target]]=[items[target],items[ii]];
+  persist();renderBuilder();
+  const row=programBuilder.querySelectorAll("#builderDay"+wi+" .exercise-row")[target];
+  row?.querySelector(".builder-order button:not([disabled])")?.focus({preventScroll:true});
 }
 function removeProgramExercise(wi,ii){let p=db.programs.find(p=>p.id===builderProgram);p.workouts[wi].items.splice(ii,1);persist();renderBuilder()}
 function changeProgramExercise(wi,ii,id){let p=db.programs.find(p=>p.id===builderProgram);let it=p.workouts[wi].items[ii];it.exerciseId=id;let e=byId(id);if(e){it.min=it.min??8;it.max=it.max??12}persist();renderBuilder()}
@@ -1554,6 +1603,7 @@ function startAutomaticRest(exerciseId,set){
 function endDraft(resumePlan=false){
   const plan=resumePlan&&activeWorkout?.quick?activeWorkout.returnPlan:null;
   activeWorkout=plan||null;
+  if(finishPlanDialog.open)finishPlanDialog.close();
   restoreFeedback(null);
   saveActiveWorkoutDraft();
   clearInterval(workoutClockInterval);
@@ -1647,7 +1697,7 @@ function renderWorkoutEditor(){
   const skipped=!quick&&weekStatus(p).skipped.has(day.id);
   let out=quick
     ?`<div class="row"><div><h2>Quick workout</h2><div class="small">Add exercises and log your sets without changing your program.</div></div><span class="pill good">Workout in progress</span></div>`
-    :`<div class="row"><div><h2>${esc(day.name)}</h2><div class="small">${countLabel(activeWorkout.exercises.length,"exercise")} · Changes here apply only to this workout, not your program.</div></div>
+    :`<div class="row"><div><h2>${esc(day.name)}</h2><div class="small">${countLabel(activeWorkout.exercises.length,"exercise")} · Changes are temporary unless you choose to update the program when saving.</div></div>
     <div class="actions" style="margin:0">${activeWorkout.startedAt?'<span class="pill good">Workout in progress</span>':'<button class="primary" onclick="startWorkout()">▶ Start Workout</button>'}
     <button class="ghost ${skipped?"":"danger"}" onclick="toggleSkipCurrentDay()">${skipped?"Undo Skip":"Skip This Workout This Week"}</button></div></div>`;
   if(skipped)out+=`<div class="notice">This workout is marked as skipped this week. Your program template is unchanged.</div>`;
@@ -1655,13 +1705,16 @@ function renderWorkoutEditor(){
     workoutEditor.innerHTML=out+`<div class="notice">Add an exercise to your library first. Your quick workout will stay open.</div><div class="actions"><button class="secondary" onclick="showPage('library');openExerciseForm()">Open exercise library</button></div>`;
     saveActiveWorkoutDraft();startWorkoutClock();return;
   }
+  if(activeWorkout.startedAt)out+='<section id="liveMuscleCount" class="live-muscle-count" aria-live="polite"></section>';
   if(!activeWorkout.exercises.length)out+='<div class="empty">No exercises in this workout yet. Add some below.</div>';
   const exerciseOptionsOpen=new Set([...workoutEditor.querySelectorAll(".exercise-tools[open]")].map(node=>node.dataset.key));
+  const noteOpen=new Set([...workoutEditor.querySelectorAll(".live-note[open]")].map(node=>node.dataset.key));
   activeWorkout.exercises.forEach((item,ei)=>{
     const sug=progression(item.exerciseId);
     out+=`<div class="live-exercise" data-live-ex="${item.key}">
       <div class="live-exercise-head"><div style="flex:1;min-width:0"><b>${esc(exerciseLabel(item.name))}</b><div class="small">${esc(muscleLabel(item.muscle))} · target ${item.min}–${item.max} reps</div>
-      <div class="small">${esc(sug.text||"")}</div></div></div>
+      <div class="small">${esc(sug.text||"")}</div></div>
+      <div class="exercise-order"><button type="button" class="ghost" aria-label="Move ${escAttr(exerciseLabel(item.name))} up" onclick="moveLiveExercise('${item.key}',-1)" ${ei===0?"disabled":""}>↑</button><button type="button" class="ghost" aria-label="Move ${escAttr(exerciseLabel(item.name))} down" onclick="moveLiveExercise('${item.key}',1)" ${ei===activeWorkout.exercises.length-1?"disabled":""}>↓</button></div></div>
 
       <div class="exercise-progress"><span class="small">${item.sets.filter(s=>s.done).length}/${item.sets.length} sets completed</span><div class="progress"><i style="width:${item.sets.length?item.sets.filter(s=>s.done).length/item.sets.length*100:0}%"></i></div></div>
       ${item.sets.map((set,si)=>`<div class="live-set ${set.done?"is-done":""}" data-live-set="${si}">
@@ -1673,6 +1726,7 @@ function renderWorkoutEditor(){
         <button aria-pressed="${!!set.done}" class="set-check ${set.done?"done":""}" title="${set.done?"Mark set as incomplete":"Mark set as complete"}" aria-label="Complete set ${si+1}" onclick="toggleSetDone('${item.key}',${si})">${set.done?"✓":"○"}</button>
       </div>`).join("")}
       <button class="ghost" onclick="addLiveSet('${item.key}')">+ Add Set</button>
+      ${activeWorkout.startedAt?`<details class="live-note" data-key="${escAttr(item.key)}" ${noteOpen.has(item.key)?"open":""}><summary class="sport-summary">Exercise Note ${item.note?.trim()?"· Saved":""}</summary><textarea aria-label="Exercise note for ${escAttr(exerciseLabel(item.name))}" placeholder="Notes for this exercise, e.g. technique or discomfort" oninput="saveLiveNote('${item.key}',this)">${esc(item.note||"")}</textarea></details>`:""}
       <details class="exercise-tools" data-key="${item.key}" ${exerciseOptionsOpen.has(item.key)?"open":""}><summary class="sport-summary">Exercise options</summary>
       <div class="small">Change exercise:
       <select style="margin-top:4px" onchange="replaceLiveExercise('${item.key}',this.value,this)">${db.exercises.map(e=>`<option value="${e.id}" ${e.id===item.exerciseId?"selected":""}>${esc(exerciseLabel(e.name))} · ${esc(muscleLabel(e.muscle))}</option>`).join("")}</select></div>
@@ -1683,7 +1737,36 @@ function renderWorkoutEditor(){
   out+=`<div class="card" style="margin-top:12px;background:#151318"><b>Add an Exercise to this Workout</b>
     <div class="formgrid" style="margin-top:8px"><div class="field"><select id="liveAddExercise">${db.exercises.map(e=>`<option value="${e.id}">${esc(exerciseLabel(e.name))} · ${esc(muscleLabel(e.muscle))}</option>`).join("")}</select></div>
     <div class="field"><button class="secondary" onclick="addLiveExercise()">+ Add Exercise</button></div></div></div>`;
-  workoutEditor.innerHTML=out;saveActiveWorkoutDraft();startWorkoutClock();
+  workoutEditor.innerHTML=out;renderLiveMuscleCount();saveActiveWorkoutDraft();startWorkoutClock();
+}
+function renderLiveMuscleCount(){
+  const box=document.getElementById("liveMuscleCount");if(!box||!activeWorkout?.startedAt)return;
+  const byMuscle=new Map();
+  let total=0;
+  for(const ex of activeWorkout.exercises){
+    const group=muscleKey(ex.muscle);
+    const n=ex.sets.filter(s=>s.done===true&&isWorkSet(s)).length;
+    byMuscle.set(group,(byMuscle.get(group)||0)+n);total+=n;
+  }
+  box.innerHTML=`<h3>Completed working sets · ${total}</h3><div class="live-muscle-grid">${[...MUSCLES,"Other"].filter(m=>byMuscle.has(m)).map(m=>`<div><span>${m}</span><b>${byMuscle.get(m)}</b></div>`).join("")||'<span class="small">Add exercises to see muscle volume.</span>'}</div>`;
+}
+function saveLiveNote(key,field){
+  const item=activeWorkout?.exercises.find(x=>x.key===key);
+  if(!item)return;
+  item.note=field.value;
+  field.closest("details").querySelector("summary").textContent="Exercise Note"+(item.note.trim()?" · Saved":"");
+  saveActiveWorkoutDraft();
+}
+function moveLiveExercise(key,delta){
+  if(!activeWorkout)return;
+  syncActiveWorkout();
+  const list=activeWorkout.exercises,i=list.findIndex(x=>x.key===key),target=i+delta;
+  if(i<0||target<0||target>=list.length)return;
+  [list[i],list[target]]=[list[target],list[i]];
+  if(!activeWorkout.startedAt)activeWorkout.edited=true;
+  renderWorkoutEditor();
+  const row=[...workoutEditor.querySelectorAll(".live-exercise")].find(x=>x.dataset.liveEx===key);
+  row?.querySelector(".exercise-order button:not([disabled])")?.focus({preventScroll:true});
 }
 function saveActiveWorkoutDraft(){
   if(activeWorkout){
@@ -1704,7 +1787,7 @@ function syncActiveWorkout(){
       done:!!item.sets[i]?.done, ...completedSetTypeFields(normalizedSetType(row.querySelector(".set-type select").value))
     }));
   });
-  saveActiveWorkoutDraft();
+  saveActiveWorkoutDraft();renderLiveMuscleCount();
 }
 function toggleSetDone(key,index){
   if(!activeWorkout)return;
@@ -1734,7 +1817,9 @@ function replaceLiveExercise(key,id,select){
   }
   // Inputs already update the draft on each edit. Never relabel an existing set.
   if(!activeWorkout.startedAt)activeWorkout.edited=true;
-  activeWorkout.exercises[index]=makeDraftExercise(next);
+  const replacement=makeDraftExercise(next);
+  for(const set of replacement.sets){set.weight="";set.reps="";set.done=false;}
+  activeWorkout.exercises[index]=replacement;
   renderWorkoutEditor();
 }
 function removeLiveExercise(key){
@@ -1782,6 +1867,11 @@ function undoCompletedWorkout(sessionId){
   const [session]=db.sessions.splice(index,1);
   const p=db.programs.find(x=>x.id===session.programId);
   const dayIndex=p?.workouts.findIndex(day=>day.id===session.dayId);
+  if(session.programUpdate&&dayIndex>=0){
+    const day=p.workouts[dayIndex];
+    if(planSignature(day.items)===session.programUpdate.after&&session.programUpdate.before.every(item=>!item.exerciseId||byId(item.exerciseId)))day.items=session.programUpdate.before;
+    else alert("The program was edited after saving this workout. Its latest version has been kept.");
+  }
   if(p&&workProgram.value===p.id&&dayIndex>=0)workDay.value=String(dayIndex);
   if(!session.quick){activeWorkout=null;saveActiveWorkoutDraft()}
   persist();
@@ -1792,7 +1882,28 @@ function undoCompletedWorkout(sessionId){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 
-function completeWorkout(){
+function normalizedPlan(items){
+  return items.filter(item=>item.exerciseId).map(item=>({
+    exerciseId:item.exerciseId,sets:+item.sets||2,min:+item.min||8,max:+item.max||12,
+    setTypes:Array.from({length:+item.sets||2},(_,i)=>normalizedSetType(item.setTypes?.[i]))
+  }));
+}
+function planSignature(items){return JSON.stringify(normalizedPlan(items));}
+function workoutPlanItems(draft){
+  return draft.exercises.filter(item=>item.sets.length).map(item=>({
+    exerciseId:item.exerciseId,sets:item.sets.length,min:item.min,max:item.max,setTypes:item.sets.map(setTypeOf)
+  }));
+}
+function initialPlanSignature(draft){
+  try{return planSignature(JSON.parse(draft.template).map(row=>row[0]));}catch{return null;}
+}
+function planLine(item){
+  const ex=byId(item.exerciseId);
+  const types=Array.from({length:+item.sets||2},(_,i)=>normalizedSetType(item.setTypes?.[i]));
+  const custom=types.filter(t=>t!=="work");
+  return esc(exerciseLabel(ex?.name||"Unknown exercise"))+" ("+types.length+" sets"+(custom.length?", "+esc(custom.map(t=>setTypes[t].label).join(", ")):"")+")";
+}
+function completeWorkout(choice){
   syncActiveWorkout();
   const quick=!!activeWorkout?.quick;
   const p=quick?null:db.programs.find(p=>p.id===workProgram.value),day=p?.workouts[+workDay.value];
@@ -1804,10 +1915,24 @@ function completeWorkout(){
     if(checked.some(set=>!validSet(set)))return alert("Check the weight and reps for completed sets in "+exerciseLabel(item.name)+". Use 0 kg for bodyweight exercises.");
     if(checked.length)exercises.push({
       exerciseId:item.exerciseId,name:item.name,muscle:item.muscle,min:item.min,max:item.max,
+      ...(item.note?.trim()?{note:item.note.trim()}:{}),
       sets:checked.map(s=>({weight:+s.weight,reps:+s.reps,rir:knownRir(s.rir),done:true,...completedSetTypeFields(setTypeOf(s))}))
     });
   }
   if(!exercises.length)return alert("Check off at least one completed set before saving.");
+  const planned=quick?[]:workoutPlanItems(activeWorkout);
+  const before=quick?null:planSignature(day.items);
+  const source=quick?null:initialPlanSignature(activeWorkout);
+  const wantsChanges=!quick&&planSignature(planned)!==before;
+  const safeUpdate=wantsChanges&&source===before&&planned.length>0&&planned.every(item=>byId(item.exerciseId)&&item.sets<=8);
+  if(wantsChanges&&!choice){
+    finishPlanChanges.innerHTML=`<div class="notice"><b>Current program</b><div class="small">${day.items.filter(x=>x.exerciseId).map(planLine).join(" · ")}</div><b style="display:block;margin-top:8px">Today's planned exercises</b><div class="small">${planned.map(planLine).join(" · ")}</div></div>`;
+    finishPlanWarning.textContent=safeUpdate?"Only this workout day in your program will change. Logged weights, reps, RIR and exercise notes stay in today’s history.":source!==before?"The original program changed since this workout was prepared. Save today only to avoid overwriting those changes.":"To update the program, every exercise must exist in the library and contain 1–8 planned sets.";
+    updateProgramButton.disabled=!safeUpdate;
+    if(!finishPlanDialog.open)finishPlanDialog.showModal();
+    return;
+  }
+  if(choice==="update"&&!safeUpdate)return alert("The program cannot be updated safely. Save this workout only.");
   const totals=workTotals(exercises);
   const feedback=readFeedback();
   const advice=volumeAdvice(feedback),previousDayIndex=quick?null:+workDay.value;
@@ -1816,10 +1941,17 @@ function completeWorkout(){
   const session={id:uid(),date:endedAt,startedAt,endedAt,startOffset:activeWorkout.startOffset,
     endOffset:end.getTimezoneOffset(),durationSeconds,weekKey:mondayKey(end),programId:p?.id??null,
     programName:p?.name??activeWorkout.programName,day:day?.name??activeWorkout.dayName,dayId:day?.id??null,dayIndex:previousDayIndex,exercises,feedback,volumeAdvice:advice,
-    ...(quick?{quick:true}:{})};
+    ...(quick?{quick:true}:{}),
+    exerciseNotes:activeWorkout.exercises.filter(item=>item.note?.trim()&&!item.sets.some(s=>s.done)).map(item=>({exerciseId:item.exerciseId,name:item.name,note:item.note.trim()}))};
+  const oldItems=day?.items;
+  if(choice==="update"&&safeUpdate){
+    session.programUpdate={before:JSON.parse(JSON.stringify(day.items)),after:planSignature(planned)};
+    day.items=planned;
+  }
   db.sessions.push(session);
   try{writeLocal("rp_personal_v2",JSON.stringify(db))}
-  catch{db.sessions.pop();return alert("Could not save the workout. Check available storage and try again.")}
+  catch{db.sessions.pop();if(day)day.items=oldItems;return alert("Could not save the workout. Check available storage and try again.")}
+  if(finishPlanDialog.open)finishPlanDialog.close();
   endDraft(true);
   let nextDayIndex=-1;
   if(!quick){
@@ -1839,6 +1971,7 @@ function completeWorkout(){
     <div class="metric"><span>Reps</span><b>${totals.reps}</b></div>
     <div class="metric"><span>Volume</span><b>${formatKg(totals.volume)} kg</b></div>
     ${totals.sets?"<h3>Suggestions for Next Time</h3>":""}${exercises.filter(e=>e.sets.some(isWorkSet)).map(e=>{let s=progression(e.exerciseId);return `<div class="metric"><span>${esc(exerciseLabel(e.name))}</span><b>${s.weight||"—"} kg × ${s.reps||"—"} reps</b></div><div class="small">${s.text}</div>`}).join("")}`;
+  if(session.programUpdate)coachResult.insertAdjacentHTML("afterbegin",'<div class="notice">Workout saved and this program day updated.</div>');
   refreshAll();
   coachResult.scrollIntoView({behavior:"smooth"});
 }
@@ -1946,10 +2079,11 @@ function viewSessionDetails(index){
     const sum=workTotals([e]);
     return `<div class="log-detail-exercise"><b>${esc(exerciseLabel(e.name))}</b>
       <div class="small">${esc(muscleLabel(e.muscle))} · ${countLabel(sum.sets,"set")} · ${sum.reps} reps · ${formatKg(sum.volume)} kg volume</div>
+      ${e.note?`<div class="exercise-note-display"><b>Exercise note</b><br>${esc(e.note)}</div>`:""}
       <div class="scroll"><table><tr><th>Set</th><th>Weight</th><th>Reps</th><th>RIR</th><th>Volume</th></tr>
       ${e.sets.map((x,i)=>`<tr><td>${i+1}${historySetType(x)}</td><td>${esc(x.weight)} kg</td><td>${esc(x.reps)}</td><td>${esc(knownRir(x.rir)??"—")}</td><td>${isWorkSet(x)?formatKg(x.weight*x.reps)+" kg":"—"}</td></tr>`).join("")}</table></div>
     </div>`;
-  }).join("")+`<div class="actions"><button class="secondary" onclick="editCompletedSession(${index})">Edit Completed Workout</button><button class="ghost danger" onclick="deleteSession(${index})">Delete Workout</button></div>`;
+  }).join("")+(Array.isArray(s.exerciseNotes)?s.exerciseNotes.map(e=>`<div class="exercise-note-display"><b>${esc(exerciseLabel(e.name))} · Note (no completed sets)</b><br>${esc(e.note)}</div>`).join(""):"")+`<div class="actions"><button class="secondary" onclick="editCompletedSession(${index})">Edit Completed Workout</button><button class="ghost danger" onclick="deleteSession(${index})">Delete Workout</button></div>`;
 }
 function deleteSession(index){
   const s=db.sessions[index];
@@ -2061,29 +2195,47 @@ function calendarDay(key,offset){
   d.setDate(d.getDate()+offset);
   return d;
 }
-function moveWeek(delta){
-  const monday=mondayKey(calendarDay(selectedMonday||mondayKey(),7*delta));
-  selectedMonday=monday>=mondayKey()?null:monday;
+function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function sessionDateKey(s){
+  const value=s.endedAt||s.date||s.startedAt;
+  if(!value)return null;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+  const d=new Date(value);if(!Number.isFinite(+d))return null;
+  return Number.isFinite(s.endOffset)?new Date(+d-s.endOffset*60000).toISOString().slice(0,10):dayKey(d);
+}
+function defaultRange(){return {from:mondayKey(),to:dayKey(calendarDay(mondayKey(),6))};}
+function validRange(range){return !!range.from&&!!range.to&&range.from<=range.to;}
+function setVolumeRange(field){
+  const from=field.closest(".range-picker").querySelector('[data-range="from"]').value;
+  const to=field.closest(".range-picker").querySelector('[data-range="to"]').value;
+  if(!validRange({from,to})){
+    field.closest(".range-picker").querySelector(".range-status").textContent="Choose a valid start and end date.";
+    return;
+  }
+  selectedRange={from,to};
   renderWeeklyVolume();
 }
+function resetVolumeRange(){selectedRange=null;renderWeeklyVolume();}
 function renderWeeklyVolume(){
-  const key=selectedMonday||mondayKey(),from=calendarDay(key,0),to=calendarDay(key,6);
-  const year=from.getFullYear()!==to.getFullYear();
-  const short=d=>d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:year||d===to?"numeric":undefined});
+  const range=selectedRange||defaultRange();
   document.querySelectorAll(".week-picker").forEach(picker=>{
-    if(!picker.children.length)picker.innerHTML=`
-      <button class="ghost icon-btn" aria-label="Previous Week" onclick="moveWeek(-1)">‹</button>
-      <span aria-live="polite"></span>
-      <button class="ghost icon-btn" aria-label="Next Week" onclick="moveWeek(1)">›</button>`;
-    picker.querySelector("span").textContent=short(from)+" – "+short(to);
-    picker.lastElementChild.disabled=key>=mondayKey();
+    if(!picker.children.length){
+      picker.classList.add("range-picker");
+      picker.innerHTML=`<label>From<input type="date" data-range="from" aria-label="Volume start date" onchange="setVolumeRange(this)"></label>
+      <label>To<input type="date" data-range="to" aria-label="Volume end date" onchange="setVolumeRange(this)"></label>
+      <span class="small range-status" role="status"></span><button class="ghost range-reset" onclick="resetVolumeRange()">This Week</button>`;
+    }
+    picker.querySelector('[data-range="from"]').value=range.from;
+    picker.querySelector('[data-range="to"]').value=range.to;
+    picker.querySelector(".range-status").textContent="Both dates included.";
   });
   const stats=new Map();
   const total={sets:0,volume:0};
   for(const session of db.sessions){
-    if(sessionWeek(session)!==key||session.completed===false||session.cancelled)continue;
+    const key=sessionDateKey(session);
+    if(!key||key<range.from||key>range.to||session.completed===false||session.cancelled)continue;
     for(const exercise of session.exercises){
-      const m=exercise.muscle||"Ukjent";
+      const m=muscleKey(exercise.muscle);
       const sum=workTotals([exercise]);
       if(!sum.sets)continue;
       const group=stats.get(m)||{sets:0,reps:0,volume:0};
@@ -2094,15 +2246,15 @@ function renderWeeklyVolume(){
   }
   weeklySets.textContent=total.sets.toLocaleString("en-GB");
   weeklyWeight.textContent=formatKg(total.volume)+" kg";
-  muscleVolume.innerHTML=[...new Set([...MUSCLES,...stats.keys()])].filter(m=>stats.has(m)||db.priorities[m]).map(m=>{
+  muscleVolume.innerHTML=[...MUSCLES,...(stats.has("Other")?["Other"]:[])].map(m=>{
     const x=stats.get(m)||{sets:0,reps:0,volume:0};
-    return `<div class="metric"><span>${esc(muscleLabel(m))}</span><b>${countLabel(x.sets,"set")} · ${x.reps} reps · ${formatKg(x.volume)} kg</b></div>`;
+    return `<div class="metric"><span>${esc(m)}</span><b>${countLabel(x.sets,"set")} · ${x.reps} reps · ${formatKg(x.volume)} kg</b></div>`;
   }).join("");
 }
 function renderMeso(){
   mesoWeek.value=db.meso.week;mesoLength.value=db.meso.length;
   renderWeeklyVolume();
-  musclePriorities.innerHTML=MUSCLES.map(m=>`<div class="metric"><span>${esc(muscleLabel(m))}</span><select style="max-width:150px" onchange="db.priorities['${m}']=this.value;persist()"><option ${db.priorities[m]==="Emphasize"?"selected":""}>Emphasize</option><option ${db.priorities[m]==="Grow"?"selected":""}>Grow</option><option ${db.priorities[m]==="Maintain"?"selected":""}>Maintain</option></select></div>`).join("");
+  musclePriorities.innerHTML=MUSCLES.map(m=>`<div class="metric"><span>${esc(m)}</span><select style="max-width:150px" onchange="db.priorities['${m}']=this.value;persist()"><option ${priorityFor(m)==="Emphasize"?"selected":""}>Emphasize</option><option ${priorityFor(m)==="Grow"?"selected":""}>Grow</option><option ${priorityFor(m)==="Maintain"?"selected":""}>Maintain</option></select></div>`).join("");
 }
 
 function saveMeso(){db.meso={week:Math.max(1,+mesoWeek.value||1),length:Math.max(3,+mesoLength.value||5)};persist();alert("Mesocycle saved.")}
@@ -2148,10 +2300,15 @@ function stageBackup(raw){
     }
   }
   for(const session of x.sessions){
+    if(session.programUpdate){
+      requireValid(backupRecord(session.programUpdate)&&typeof session.programUpdate.after==="string"&&Array.isArray(session.programUpdate.before));
+      for(const item of session.programUpdate.before)requireValid(backupRecord(item)&&(item.exerciseId===""||key(item.exerciseId))&&optional(item.sets,v=>positive(v)&&+v<=100)&&optional(item.min,legacyCount)&&optional(item.max,legacyCount)&&optional(item.setTypes,types=>Array.isArray(types)&&types.every(v=>v==null||parseSetType(v))));
+    }
+    if(session.exerciseNotes)requireValid(Array.isArray(session.exerciseNotes)&&session.exerciseNotes.every(e=>backupRecord(e)&&typeof e.note==="string"&&name(e.name)));
     const stamp=session.endedAt||session.date||session.startedAt;
     requireValid(name(stamp)&&Number.isFinite(Date.parse(stamp))&&Array.isArray(session.exercises));
     for(const ex of session.exercises){
-      requireValid(backupRecord(ex)&&(name(ex.name)||key(ex.exerciseId))&&Array.isArray(ex.sets));
+      requireValid(backupRecord(ex)&&(name(ex.name)||key(ex.exerciseId))&&Array.isArray(ex.sets)&&optional(ex.note,v=>typeof v==="string"));
       for(const set of ex.sets){
         requireValid(backupRecord(set)&&numeric(set.weight)&&numeric(set.reps)&&+set.weight>=0&&+set.reps>=0);
         requireValid(optional(set.done,v=>typeof v==="boolean")&&optional(set.completed,v=>typeof v==="boolean"));
