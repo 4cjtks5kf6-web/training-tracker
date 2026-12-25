@@ -513,6 +513,7 @@ details[open]>.sport-summary::after{content:"−"}
 .live-set:not(.edit-set) .set-type.warm{background:#472c28;color:#ffd3b9}
 .live-set .set-type.drop{background:#513039;color:#ffd6de}
 .live-set .set-type.highrep,.live-set .set-type.myorep{background:#343355;color:#e0d9ff}
+.live-set .set-type.myorepmatch{background:#264450;color:#c2f2ff}
 .live-set:not(.edit-set) .set-check{width:49px;min-height:46px;height:46px;border-radius:8px;background:#242a36;color:#c4cadb;border:1px solid #454d60;box-shadow:none}
 .live-set:not(.edit-set) .set-check.done{color:#e7fff8;background:#285446;border-color:#4d8c78}
 .live-set.is-done:not(.edit-set){background:#162823;border-color:#39695b}
@@ -616,6 +617,17 @@ details[open]>.sport-summary::after{content:"−"}
 #finishPlanDialog .actions{display:grid;grid-template-columns:1fr}
 #finishPlanDialog .plan-change-list{max-height:190px;overflow:auto;overflow-wrap:anywhere}
 @media(max-width:420px){.exercise-order button{min-width:36px;min-height:38px;padding:4px 7px}.live-muscle-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.previous-session{margin:8px 0 4px;padding:8px;background:#101217;border:1px solid #38333d;border-radius:8px;color:#ddd7df;font-size:12px;display:flex;gap:6px;justify-content:space-between;align-items:flex-start;flex-wrap:wrap}
+.previous-session strong{color:#f1b4cc}
+.previous-session details{flex-basis:100%;margin:0}
+.previous-session summary{cursor:pointer;font-size:12px;color:var(--muted)}
+.previous-session details .small{margin:3px 0;overflow-wrap:anywhere}
+.previous-set-guide{margin:0 2px 6px 6px;padding:5px 7px;border-left:2px solid #6b4256;font-size:11px;color:#d5cfd6;display:flex;gap:3px 12px;flex-wrap:wrap;line-height:1.4}
+.previous-set-guide[hidden]{display:none}
+.previous-set-guide .prev-target{color:#f5a9c8}
+.previous-set-guide b{color:#ece6ed}
+@media(max-width:440px){.previous-set-guide{flex-direction:column;gap:2px;font-size:11px}.previous-session{gap:4px}}
 </style></head><body><div class="app">
 <header class="top">
   <div class="brand-lockup"><span class="brand-logo"><svg class="sport-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h20M6 7v10M9 5v14M15 5v14M18 7v10"/></svg></span><div><div class="brand">Training Tracker</div><div class="sub">PERSONAL STRENGTH LOG</div></div></div>
@@ -1225,7 +1237,7 @@ function templateFor(day){
   return JSON.stringify(day.items.map(item=>{
     const ex=byId(item.exerciseId);
     const suggestion=ex?progression(ex.id):null;
-    return [item,ex?.name,ex?.muscle,ex?.min,ex?.max,suggestion?.weight,suggestion?.reps];
+    return [item,ex?.name,ex?.muscle,ex?.min,ex?.max,suggestion?.weight,suggestion?.reps,"per-set-target-v1"];
   }));
 }
 function nextPlannedIndex(p){
@@ -1346,12 +1358,14 @@ const setTypes={
   warmup:{label:"Warm-Up Set",badge:"W"},
   drop:{label:"Drop Set",badge:"D"},
   myorep:{label:"Myo-Rep Set",badge:"M"},
+  myorepmatch:{label:"Myo-Rep Match Set",badge:"X"},
   highrep:{label:"High-Rep Set",badge:"H",legacy:true}
 };
 function parseSetType(value){
   const key=String(value??"").trim().toLowerCase().replace(/[\s_-]/g,"");
   if(key==="warmup"||key==="warmupset"||key==="oppvarming")return "warmup";
   if(key==="drop"||key==="dropset")return "drop";
+  if(["myorepmatch","myorepmatches","myorepmatchset","myorepmatchsets","myorepsmatch","myorepsmatchset","myorepsmatchsets"].includes(key))return "myorepmatch";
   if(key==="myorep"||key==="myoreps"||key==="myorepset"||key==="myorepsets")return "myorep";
   if(key==="highrep"||key==="highreps"||key==="highrepset")return "highrep";
   if(key==="work"||key==="working"||key==="workingset")return "work";
@@ -1388,16 +1402,73 @@ function workTotals(exercises){
 }
 const kgFormatter=new Intl.NumberFormat("en-GB",{maximumFractionDigits:6,useGrouping:true});
 function formatKg(n){return kgFormatter.format(n)}
-function lastExerciseLog(exId){
-  for(let i=db.sessions.length-1;i>=0;i--){
-    for(const e of db.sessions[i].exercises){
-      if(e.exerciseId!==exId)continue;
-      // Standard sets are the most comparable source of progression advice.
-      const sets=e.sets.filter(set=>isWorkSet(set)&&setTypeOf(set)==="work");
-      if(sets.length)return {...e,sets};
+function previousExerciseSession(exId,occurrence=0,startedAt=null,setFilter=null){
+  const boundary=startedAt?Date.parse(startedAt):Date.now();
+  let best=null;
+  for(let i=0;i<db.sessions.length;i++){
+    const session=db.sessions[i];
+    if(session.cancelled||session.completed===false)continue;
+    const raw=session.endedAt||session.date||session.startedAt;
+    const stamp=raw&&Date.parse(raw);
+    if(!Number.isFinite(stamp)||stamp>=boundary)continue;
+    const matches=session.exercises.filter(e=>e.exerciseId===exId);
+    const ex=matches[occurrence];
+    if(!ex)continue;
+    const sets=ex.sets.filter(set=>set.done!==false&&set.completed!==false&&validSet(set)&&(!setFilter||setFilter(set)));
+    if(!sets.length)continue;
+    if(!best||stamp>best.stamp||(stamp===best.stamp&&i>best.index))best={session,ex,sets,stamp,index:i};
+  }
+  return best;
+}
+function previousSetFor(item,index,previous){
+  const type=setTypeOf(item.sets[index]);
+  const ordinal=item.sets.slice(0,index).filter(s=>setTypeOf(s)===type).length;
+  return previous?.sets.filter(s=>setTypeOf(s)===type)[ordinal]??null;
+}
+function previousSetText(set){
+  const rir=knownRir(set.rir);
+  return formatKg(+set.weight)+" kg × "+(+set.reps)+" reps · RIR "+(rir===null?"—":rir);
+}
+function previousRepTarget(item,set,prior){
+  const type=setTypeOf(set),last=+prior.reps,kg=formatKg(+prior.weight);
+  if(type==="warmup")return "Warm-up reference only";
+  if(type==="highrep")return "Legacy set – compare only the same method";
+  if(type==="myorepmatch")return "Match your planned reps; compare the same load and set method";
+  if(type!=="work")return "Aim for +1–2 total reps at "+kg+" kg if the set method stays the same";
+  const max=Number(item.max);
+  if(Number.isFinite(max)&&last>=max)return "Top of rep range reached – consider a small load increase if ready";
+  const minGoal=last+1,maxGoal=Number.isFinite(max)?Math.min(last+2,max):last+2;
+  const goal=maxGoal===minGoal?String(minGoal):minGoal+"–"+maxGoal;
+  return "Aim for "+goal+" reps at "+kg+" kg with comparable RIR and technique";
+}
+function renderPreviousGuidance(){
+  if(!activeWorkout)return;
+  const occurrences=new Map();
+  for(const item of activeWorkout.exercises){
+    const n=occurrences.get(item.exerciseId)||0;occurrences.set(item.exerciseId,n+1);
+    const card=[...workoutEditor.querySelectorAll(".live-exercise")].find(el=>el.dataset.liveEx===item.key);
+    if(!card)continue;
+    const previous=previousExerciseSession(item.exerciseId,n,activeWorkout.startedAt);
+    const head=card.querySelector(".previous-session");
+    if(head){
+      if(previous){
+        const date=sessionDateKey(previous.session);
+        const label=date?new Date(date+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}):"Unknown date";
+        head.innerHTML=`<span>Last performed · ${esc(label)}</span><strong>${countLabel(previous.sets.length,"logged set")}</strong><details><summary>All previous sets</summary>${previous.sets.map((set,i)=>`<div class="small">${i+1}. ${esc(setTypes[setTypeOf(set)].label)} · ${esc(previousSetText(set))}</div>`).join("")}</details>`;
+      }else head.innerHTML='<span>No completed sets in history yet.</span>';
+    }
+    for(const [i,set] of item.sets.entries()){
+      const guide=card.querySelector('[data-prev-guide="'+i+'"]');if(!guide)continue;
+      const prev=previousSetFor(item,i,previous);
+      guide.innerHTML=prev?`<span><b>Last:</b> ${esc(previousSetText(prev))}</span><span class="prev-target">${esc(previousRepTarget(item,set,prev))}</span>`:
+        previous?'<span>No matching set last workout.</span>':"";
+      guide.hidden=!previous;
     }
   }
-  return null;
+}
+function lastExerciseLog(exId){
+  const log=previousExerciseSession(exId,0,null,set=>setTypeOf(set)==="work");
+  return log?{...log.ex,sets:log.sets}:null;
 }
 function setTypeOptions(selected){
   return Object.entries(setTypes).filter(([type,config])=>!config.legacy||type===selected).map(([type,{label,legacy}])=>`<option value="${type}" ${type===selected?"selected":""}${legacy?" hidden":""}>${label}</option>`).join("");
@@ -1413,28 +1484,45 @@ function changeSetType(select){
   box.classList.toggle("drop",type==="drop");
   box.classList.toggle("highrep",type==="highrep");
   box.classList.toggle("myorep",type==="myorep");
+  box.classList.toggle("myorepmatch",type==="myorepmatch");
   box.firstElementChild.textContent=setTypes[type].badge+box.firstElementChild.textContent.slice(1);
-  if(select.closest("[data-live-set]"))syncActiveWorkout();
+  if(select.closest("[data-live-set]")){syncActiveWorkout();renderPreviousGuidance();}
 }
 function progression(exId){let prev=lastExerciseLog(exId),ex=byId(exId);if(!prev||!prev.sets.length)return {text:"No previous data. Choose a starting weight you can lift with control.",sets:2};let sets=prev.sets,avgR=Math.round(sets.reduce((a,s)=>a+s.reps,0)/sets.length),rirs=sets.map(s=>knownRir(s.rir)),avgRir=rirs.every(r=>r!==null)?rirs.reduce((a,r)=>a+r,0)/rirs.length:NaN,lastW=sets[0].weight,lo=prev.min||ex?.min||8,hi=prev.max||ex?.max||12;let w=lastW,r=avgR,msg="Keep the weight and build reps with the same technique.";if(avgR>=hi&&avgRir>=2){w=roundLoad(lastW*1.025);r=lo;msg=`You reached the top of the rep range at about ${avgRir.toFixed(1)} RIR. Try a small increase in weight.`}else if(avgR<hi&&avgRir>=1){r=Math.min(hi,avgR+1);msg="Try adding about one rep per set before increasing the weight."}else if(Number.isFinite(avgRir)&&avgRir<1){msg="Those sets were very close to failure. Maintain or slightly reduce the weight if you missed your target RIR."}return {weight:w,reps:r,sets:sets.length,text:msg}}
 function roundLoad(n){return Math.round(n*2)/2}
 
-function makeDraftExercise(ex,settings={}){
+function makeDraftExercise(ex,settings={},occurrence=0){
   const sug=progression(ex.id);
-  const count=Math.max(1,settings.sets||ex.sets||2);
-  return {key:uid(),exerciseId:ex.id,name:ex.name,muscle:ex.muscle,
-    min:settings.min??ex.min??8,max:settings.max??ex.max??12,
+  const count=Math.max(1,settings.sets||ex.sets||2),min=settings.min??ex.min??8,max=settings.max??ex.max??12;
+  const last=previousExerciseSession(ex.id,occurrence);
+  const previousWork=last?.sets.filter(s=>setTypeOf(s)==="work")||[];
+  let workIndex=0;
+  return {key:uid(),exerciseId:ex.id,name:ex.name,muscle:ex.muscle,min,max,
     sets:Array.from({length:count},(_,i)=>{
       const type=normalizedSetType(settings.setTypes?.[i]);
-      return {weight:type==="work"?sug.weight??"":"",reps:type==="work"?sug.reps??"":"",rir:2,done:false,...completedSetTypeFields(type)};
+      let weight="",reps="";
+      if(type==="work"){
+        const prior=previousWork[workIndex++];
+        if(prior){
+          const old=+prior.weight,oldReps=+prior.reps,rir=knownRir(prior.rir),cap=+max;
+          weight=old;
+          reps=Number.isFinite(cap)?Math.min(oldReps+1,Math.max(cap,oldReps)):oldReps+1;
+          const increased=roundLoad(old*1.025);
+          if(oldReps>=cap&&rir!==null&&rir>=2&&increased>old){weight=increased;reps=+min||8;}
+        }else{weight=sug.weight??"";reps=sug.reps??"";}
+      }
+      return {weight,reps,rir:2,done:false,...completedSetTypeFields(type)};
     })};
 }
 function makeWorkoutDraft(p,day,index){
+  const occurrences=new Map();
   return {programId:p.id,programName:p.name,dayId:day.id,dayIndex:index,dayName:day.name,startedAt:null,
     planWeek:mondayKey(),template:templateFor(day),
     exercises:day.items.map(item=>{
       const ex=byId(item.exerciseId);
-      return ex?makeDraftExercise(ex,item):null;
+      if(!ex)return null;
+      const n=occurrences.get(ex.id)||0;occurrences.set(ex.id,n+1);
+      return makeDraftExercise(ex,item,n);
     }).filter(Boolean)};
 }
 
@@ -1716,6 +1804,7 @@ function renderWorkoutEditor(){
       <div class="small">${esc(sug.text||"")}</div></div>
       <div class="exercise-order"><button type="button" class="ghost" aria-label="Move ${escAttr(exerciseLabel(item.name))} up" onclick="moveLiveExercise('${item.key}',-1)" ${ei===0?"disabled":""}>↑</button><button type="button" class="ghost" aria-label="Move ${escAttr(exerciseLabel(item.name))} down" onclick="moveLiveExercise('${item.key}',1)" ${ei===activeWorkout.exercises.length-1?"disabled":""}>↓</button></div></div>
 
+      <div class="previous-session"></div>
       <div class="exercise-progress"><span class="small">${item.sets.filter(s=>s.done).length}/${item.sets.length} sets completed</span><div class="progress"><i style="width:${item.sets.length?item.sets.filter(s=>s.done).length/item.sets.length*100:0}%"></i></div></div>
       ${item.sets.map((set,si)=>`<div class="live-set ${set.done?"is-done":""}" data-live-set="${si}">
         ${setTypePicker(set,si)}
@@ -1724,7 +1813,7 @@ function renderWorkoutEditor(){
         <div><label>RIR</label><input type="number" inputmode="numeric" min="0" max="10" step="1" value="${set.rir}" data-live-field="rir" oninput="syncActiveWorkout()"></div>
         <button class="ghost" style="min-height:34px;padding:2px" title="Remove set" aria-label="Remove set ${si+1}" onclick="removeLiveSet('${item.key}',${si})">×</button>
         <button aria-pressed="${!!set.done}" class="set-check ${set.done?"done":""}" title="${set.done?"Mark set as incomplete":"Mark set as complete"}" aria-label="Complete set ${si+1}" onclick="toggleSetDone('${item.key}',${si})">${set.done?"✓":"○"}</button>
-      </div>`).join("")}
+      </div><div class="previous-set-guide" data-prev-guide="${si}"></div>`).join("")}
       <button class="ghost" onclick="addLiveSet('${item.key}')">+ Add Set</button>
       ${activeWorkout.startedAt?`<details class="live-note" data-key="${escAttr(item.key)}" ${noteOpen.has(item.key)?"open":""}><summary class="sport-summary">Exercise Note ${item.note?.trim()?"· Saved":""}</summary><textarea aria-label="Exercise note for ${escAttr(exerciseLabel(item.name))}" placeholder="Notes for this exercise, e.g. technique or discomfort" oninput="saveLiveNote('${item.key}',this)">${esc(item.note||"")}</textarea></details>`:""}
       <details class="exercise-tools" data-key="${item.key}" ${exerciseOptionsOpen.has(item.key)?"open":""}><summary class="sport-summary">Exercise options</summary>
@@ -1737,7 +1826,7 @@ function renderWorkoutEditor(){
   out+=`<div class="card" style="margin-top:12px;background:#151318"><b>Add an Exercise to this Workout</b>
     <div class="formgrid" style="margin-top:8px"><div class="field"><select id="liveAddExercise">${db.exercises.map(e=>`<option value="${e.id}">${esc(exerciseLabel(e.name))} · ${esc(muscleLabel(e.muscle))}</option>`).join("")}</select></div>
     <div class="field"><button class="secondary" onclick="addLiveExercise()">+ Add Exercise</button></div></div></div>`;
-  workoutEditor.innerHTML=out;renderLiveMuscleCount();saveActiveWorkoutDraft();startWorkoutClock();
+  workoutEditor.innerHTML=out;renderPreviousGuidance();renderLiveMuscleCount();saveActiveWorkoutDraft();startWorkoutClock();
 }
 function renderLiveMuscleCount(){
   const box=document.getElementById("liveMuscleCount");if(!box||!activeWorkout?.startedAt)return;
